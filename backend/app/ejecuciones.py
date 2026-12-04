@@ -22,10 +22,14 @@ class SaldoInsuficiente(HTTPException):
     description = "Saldo insuficiente."
 
 
+def clave_valida(clave):
+    return bool(_CLAVE.fullmatch(clave))
+
+
 def validar_invocacion(agente_id, clave, datos):
     if not 0 < agente_id <= MAX_ID:
         abort(404, description="Agente no disponible.")
-    if not _CLAVE.fullmatch(clave):
+    if not clave_valida(clave):
         abort(400, description="Idempotency-Key debe tener entre 1 y 128 caracteres ASCII visibles.")
     if not isinstance(datos, dict) or set(datos) != {"mensaje"} or not isinstance(datos["mensaje"], str):
         abort(400, description="Envía un mensaje de texto.")
@@ -83,7 +87,16 @@ def _saldo(cuenta_id):
                 OR (estado = 'pendiente' AND reserva_hasta > UTC_TIMESTAMP(6)))""",
         (cuenta_id,), uno=True,
     )
-    return int(ingreso["total"]) - int(gasto["total"])
+    transferido = consultar(
+        """SELECT
+               (SELECT COALESCE(SUM(monto_centavos), 0) FROM transferencias_credito
+                WHERE destino_id = %s) AS recibido,
+               (SELECT COALESCE(SUM(monto_centavos), 0) FROM transferencias_credito
+                WHERE origen_id = %s) AS enviado""",
+        (cuenta_id, cuenta_id), uno=True,
+    )
+    return (int(ingreso["total"]) + int(transferido["recibido"])
+            - int(transferido["enviado"]) - int(gasto["total"]))
 
 
 def saldo_disponible(cuenta_id):

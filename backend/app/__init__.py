@@ -6,7 +6,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import (
     db, limite_login, rutas_aprobacion, rutas_auth, rutas_catalogo, rutas_ejecuciones,
-    rutas_generales, rutas_internas, rutas_programaciones,
+    rutas_generales, rutas_internas, rutas_programaciones, rutas_transferencias,
 )
 from .config import cargar_configuracion
 
@@ -25,6 +25,7 @@ ESCRITURAS_WEB = {
     "ejecuciones.ejecutar_agente_web",
     "programaciones.crear_web",
     "programaciones.cambiar_estado_web",
+    "transferencias.crear_web",
 }
 
 
@@ -42,6 +43,7 @@ def create_app() -> Flask:
     app.register_blueprint(rutas_catalogo.bp)
     app.register_blueprint(rutas_ejecuciones.bp)
     app.register_blueprint(rutas_programaciones.bp)
+    app.register_blueprint(rutas_transferencias.bp)
     app.teardown_appcontext(db.cerrar)
 
     @app.before_request

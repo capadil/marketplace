@@ -6,6 +6,7 @@ Punto de partida común para los dos casos del curso: **HealthSync** y **AI Agen
 - Si recibió el ZIP de **Marketplace**, empiece por el [Inicio rápido](#inicio-rápido). Consulte [`GUIA_AUDITOR.md`](GUIA_AUDITOR.md) para la verificación del ZIP y las reglas de la actividad.
 - Para probar el flujo de referidos y gastar el crédito en una ejecución, siga la [`GUIA_CREDITOS_REFERIDOS.md`](GUIA_CREDITOS_REFERIDOS.md).
 - Para programar, despachar y probar ejecuciones de agentes, siga la [guía de ejecuciones programadas](casos/marketplace/GUIA_EJECUCIONES_PROGRAMADAS.md).
+- Para transferir crédito entre cuentas, siga la [guía de transferencias](casos/marketplace/GUIA_TRANSFERENCIAS.md).
 
 **Todas las piezas del stack deben conservarse en su proyecto**: frontend Vue servido por nginx, backend Flask, MySQL, robot en C++, correo y consumo de la API externa. Puede modificar, reemplazar o extender los ejemplos, pero no eliminar una pieza.
 
@@ -171,6 +172,12 @@ Sustituya `proveedor/modelo` por un identificador válido en OpenRouter. Un agen
 Desarrolladores y empresas activos pueden programar agentes aprobados desde **Programaciones**. Se admiten frecuencias horarias o diarias en UTC y planes condicionales que se disparan una vez cuando el saldo supera estrictamente el umbral y cubre el precio vigente. Las recurrencias se pausan si el saldo no alcanza; luego de agregar crédito se pueden reanudar. Las ejecuciones usan el saldo, historial y cobro normales. El servicio C++ independiente `dispatcher` consulta al backend cada segundo.
 
 En un volumen MySQL existente, aplica `database/init/05-programaciones-agentes.sql` después de un respaldo. La guía de [ejecuciones programadas](casos/marketplace/GUIA_EJECUCIONES_PROGRAMADAS.md) explica la instalación, la prueba rápida condicional y cómo verificar una recurrencia sin esperar el intervalo.
+
+### Transferencias de crédito
+
+Desarrolladores y empresas activos pueden enviar crédito a otra cuenta activa desde **Transferencias**, indicando su correo. El saldo disponible incluye lo recibido y descuenta lo enviado, y es el mismo que usan las ejecuciones manuales y programadas. El envío es atómico, no permite sobregiros y usa `Idempotency-Key` para no repetirse.
+
+En un volumen MySQL existente, aplica `database/init/06-transferencias-credito.sql` después de un respaldo y antes de arrancar el backend. La [guía de transferencias](casos/marketplace/GUIA_TRANSFERENCIAS.md) explica las reglas, la API y la prueba manual.
 
 ## Entrega (fase 1)
 

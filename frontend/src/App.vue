@@ -53,6 +53,9 @@ async function salir() {
         <li v-if="rolesConsumidores.includes(sesion.usuario?.rol)" class="nav-item">
           <RouterLink class="nav-link" :to="{ name: 'programaciones' }">Programaciones</RouterLink>
         </li>
+        <li v-if="rolesConsumidores.includes(sesion.usuario?.rol)" class="nav-item">
+          <RouterLink class="nav-link" :to="{ name: 'transferencias' }">Transferencias</RouterLink>
+        </li>
         <li v-if="sesion.usuario?.rol === 'admin'" class="nav-item"><RouterLink class="nav-link" to="/revision-agentes">Revisión de agentes</RouterLink></li>
         <li class="nav-item" v-if="sesion.usuario">
           <RouterLink class="nav-link" to="/panel">Panel</RouterLink>

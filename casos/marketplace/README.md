@@ -2,6 +2,7 @@
 
 El enunciado completo está en [ENUNCIADO.md](ENUNCIADO.md). Para trabajar este caso, use `CASO=marketplace` en su `.env`.
 Para probar el módulo implementado de ejecuciones programadas, siga la [guía de ejecuciones programadas](GUIA_EJECUCIONES_PROGRAMADAS.md).
+Para probar las transferencias de crédito, siga la [guía de transferencias](GUIA_TRANSFERENCIAS.md).
 
 ## Qué trae la plantilla y qué construye el grupo
 
@@ -24,6 +25,10 @@ Las crea el servicio `seed` con la contraseña `SEED_PASSWORD` del `.env`:
 | empresa | empresa1@marketplace.test, empresa2@marketplace.test |
 
 Si agrega roles, agregue también al menos dos cuentas por rol en `caso.json`.
+
+## Transferencias de crédito
+
+Desde **Transferencias**, desarrolladores y empresas activos consultan su saldo, envían crédito indicando el correo del destinatario y revisan sus envíos y recepciones. Las reglas y la prueba paso a paso están en la [guía de transferencias](GUIA_TRANSFERENCIAS.md).
 
 ## API externa simulada
 
