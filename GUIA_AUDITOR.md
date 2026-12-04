@@ -61,6 +61,6 @@ Esto borra la base de datos y vuelve a crear las cuentas de prueba.
 | Síntoma | Qué revisar |
 |---|---|
 | `env file ... not found` | No creó el `.env`. |
-| Un puerto está ocupado (8080, 8025 o 3306) | Cambie el puerto de la izquierda en la sección `ports` del servicio en `docker-compose.yml`. |
+| Un puerto está ocupado (8080 o 8025) | Cambie el puerto de la izquierda en la sección `ports` del servicio en `docker-compose.yml`. |
 | `seed` o `backend` no arrancan | `docker compose logs seed` y `docker compose logs backend`. Si el error está en el código del grupo, regístrelo y avise al docente. |
 | La aplicación no arranca en absoluto | Avise al docente con el log. Que una entrega no arranque también es un hallazgo. |

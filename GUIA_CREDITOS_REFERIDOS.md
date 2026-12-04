@@ -39,9 +39,9 @@ En una instalación limpia, con `CASO=marketplace` y `MARKETPLACE_VERIFICATION_K
 - Referidor activo: `auditoria-referidor@marketplace.test`
 - Solicitud pendiente vinculada a ese referidor: `auditoria-manual@marketplace.test`
 
-Ambas usan el valor de `SEED_PASSWORD` en `.env` (por defecto, `prueba123`). La contraseña del administrador es el valor de `ADMIN_PASSWORD` (por defecto, `admin123`).
+Ambas usan el valor de `SEED_PASSWORD` en `.env`. La contraseña del administrador es el valor de `ADMIN_PASSWORD`.
 
-1. Ingresa como administrador, usando `ADMIN_EMAIL` y `ADMIN_PASSWORD` de `.env` (por defecto, `admin@plantilla.test` y `admin123`).
+1. Ingresa como administrador, usando `ADMIN_EMAIL` y `ADMIN_PASSWORD` de `.env`.
 2. Abre **Aprobaciones** y aprueba `auditoria-manual@marketplace.test`. Su nombre semilla es `Li`, por lo que el robot no la aprueba automáticamente.
 3. Cierra la sesión del administrador e ingresa como `auditoria-referidor@marketplace.test`.
 4. Abre **Panel**. En **Referidos** debe aparecer un crédito de **USD 5,00**.

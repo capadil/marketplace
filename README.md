@@ -75,6 +75,8 @@ Conserve el mismo `.env` durante la auditoría. El script no sobrescribe un arch
 
 Comandos útiles:
 
+MySQL no publica su puerto en el equipo; use la consola del contenedor.
+
 | Para | Comando |
 |---|---|
 | Ver los logs de un servicio | `docker compose logs -f backend` |
@@ -179,6 +181,14 @@ Desarrolladores y empresas activos pueden enviar crédito a otra cuenta activa d
 
 En un volumen MySQL existente, aplica `database/init/06-transferencias-credito.sql` después de un respaldo y antes de arrancar el backend. La [guía de transferencias](casos/marketplace/GUIA_TRANSFERENCIAS.md) explica las reglas, la API y la prueba manual.
 
+### Controles de seguridad
+
+- Las contraseñas de registro tienen al menos 10 caracteres y `preparar_entorno.py` genera las de MySQL, el administrador y las cuentas semilla.
+- El ingreso y el registro tienen límites por dirección IP. Cerrar sesión invalida la cookie en el servidor.
+- Cada cuenta recibe como máximo 10 abonos de referido.
+- El backend se conecta a MySQL con un usuario que solo lee y escribe datos. En un volumen creado antes de este cambio, ejecute `docker compose exec db sh /docker-entrypoint-initdb.d/zz-usuario-aplicacion.sh`.
+- El directorio exige sesión. nginx envía cabeceras de seguridad y los servicios propios del backend y los robots no corren como `root`.
+
 ## Entrega (fase 1)
 
 1. Diligencie `ENTREGA.md`.
@@ -190,7 +200,7 @@ El script excluye `.env`, `node_modules`, `dist`, `.git` y los compilados.
 
 ## Problemas comunes
 
-- **El puerto 8080, 8025 o 3306 está ocupado.** Cambie el puerto de la izquierda en la sección `ports` del servicio en `docker-compose.yml`.
+- **El puerto 8080 o 8025 está ocupado.** Cambie el puerto de la izquierda en la sección `ports` del servicio en `docker-compose.yml`.
 - **Cambié un `.sql` y no se refleja.** Los scripts de `database/init` solo corren al crear el volumen. Para una base existente, respalde y pruebe el cambio en una copia antes de aplicarlo.
 - **El servicio `seed` falla.** Revise `docker compose logs seed`.
 

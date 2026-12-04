@@ -1,4 +1,4 @@
-"""Límite de intentos compartido por los procesos del backend."""
+"""Límites de intentos y sesiones revocadas, compartidos por los procesos del backend."""
 
 import socket
 import sqlite3
@@ -13,6 +13,18 @@ def inicializar(ruta: str) -> None:
         db.execute("CREATE TABLE IF NOT EXISTS intentos (ip TEXT NOT NULL, momento REAL NOT NULL)")
         db.execute("CREATE INDEX IF NOT EXISTS ix_intentos_ip_momento ON intentos (ip, momento)")
         db.execute("CREATE INDEX IF NOT EXISTS ix_intentos_momento ON intentos (momento)")
+        db.execute("CREATE TABLE IF NOT EXISTS revocadas (sesion TEXT PRIMARY KEY, vence REAL NOT NULL)")
+
+
+def revocar(ruta: str, sesion: str, segundos: float) -> None:
+    with closing(sqlite3.connect(ruta)) as db, db:
+        db.execute("DELETE FROM revocadas WHERE vence <= ?", (time(),))
+        db.execute("INSERT OR REPLACE INTO revocadas VALUES (?, ?)", (sesion, time() + segundos))
+
+
+def esta_revocada(ruta: str, sesion: str) -> bool:
+    with closing(sqlite3.connect(ruta)) as db, db:
+        return db.execute("SELECT 1 FROM revocadas WHERE sesion = ?", (sesion,)).fetchone() is not None
 
 
 def ip_cliente(remota: str | None, reenviada: str | None, proxy: str) -> str:

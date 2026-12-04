@@ -16,4 +16,7 @@ COPY . .
 WORKDIR /app/backend
 EXPOSE 8000
 
+RUN useradd --create-home --uid 10001 aplicacion
+USER aplicacion
+
 CMD ["gunicorn", "-c", "gunicorn.conf.py", "app:create_app()"]

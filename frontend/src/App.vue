@@ -42,7 +42,7 @@ async function salir() {
     <div class="container">
       <RouterLink class="navbar-brand" to="/">{{ nombreCaso }}</RouterLink>
       <ul class="navbar-nav me-auto">
-        <li class="nav-item">
+        <li v-if="sesion.usuario" class="nav-item">
           <RouterLink class="nav-link" to="/directorio">Directorio</RouterLink>
         </li>
         <li class="nav-item"><RouterLink class="nav-link" to="/catalogo">Catálogo</RouterLink></li>
