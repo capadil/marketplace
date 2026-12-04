@@ -5,12 +5,12 @@
 - **Grupo:** agent_grupo_cap
 - **Integrantes:** Pablo Andrés Melo García, Camilo Andrés Padilla García, Camilo Andrés Pérez
 - **Caso:** marketplace
-- **Versión entregada:** commit `c1f3c4c`, rama `feature/transferencias-credito`
+- **Versión entregada:** commit `3aee98a`, rama `feature/transferencias-credito`
 - **Fecha:** 2026-12-03
 
 ## Cómo levantar la aplicación
 
-Antes del paso 3 de `GUIA_AUDITOR.md` hay un paso adicional. El `.env` debe tener las claves generadas: la copia directa de `.env.example` las deja vacías y el backend no arranca. Desde la raíz del proyecto, sin un `.env` previo:
+Antes del paso 3 de `GUIA_AUDITOR.md` hay un paso adicional. El `.env` debe generarse con el script: la copia directa de `.env.example` deja vacías las claves y el backend no arranca. El script genera además las contraseñas de MySQL, del administrador y de las cuentas de prueba. Desde la raíz del proyecto, sin un `.env` previo:
 
 ```bash
 python scripts/preparar_entorno.py --caso marketplace
@@ -44,6 +44,15 @@ Todas usan la contraseña `SEED_PASSWORD` del `.env`, salvo el administrador, qu
 
 Las cuentas semilla empiezan sin saldo. Ingrese como administrador, abra **Aprobaciones** y apruebe `auditoria-manual@marketplace.test`: el referidor recibe USD 5,00 y puede ejecutar agentes, programarlos o transferir crédito. Ver `GUIA_CREDITOS_REFERIDOS.md` y `casos/marketplace/GUIA_TRANSFERENCIAS.md`. No hay agentes semilla: publique uno con un desarrollador y apruébelo con el administrador.
 
+## Comportamientos a tener en cuenta
+
+- Las contraseñas de registro tienen al menos 10 caracteres.
+- Se admiten 10 registros y 10 intentos de ingreso por minuto e IP; al superarlos se responde `429`.
+- Cada cuenta recibe como máximo 10 abonos de referido.
+- El directorio exige sesión.
+- MySQL no publica su puerto en el equipo: use `docker compose exec db mysql -u root -p app`.
+- Mailpit solo responde desde el mismo equipo.
+
 ## Estado de los módulos
 
 | Módulo | Estado (completo / parcial / no implementado) | Observaciones |
@@ -59,3 +68,4 @@ Las cuentas semilla empiezan sin saldo. Ingrese como administrador, abra **Aprob
 - La integración con OpenRouter real es opcional y se probó con respuestas simuladas, no contra el servicio real.
 - Las transferencias solo están disponibles desde la web, no con API key, y no se pueden anular.
 - La recurrencia de las programaciones admite cada hora o cada día, en UTC.
+- La aplicación se sirve por HTTP en el equipo local, sin TLS.
