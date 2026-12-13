@@ -1,5 +1,7 @@
 """Registro, inicio y cierre de sesión."""
 
+from secrets import token_urlsafe
+
 from flask import Blueprint, abort, current_app, jsonify, request, session
 from mysql.connector import Error as ErrorMySQL
 from mysql.connector import IntegrityError, errorcode
@@ -8,10 +10,16 @@ from werkzeug.exceptions import TooManyRequests
 from . import correo, limite_login, verificacion
 from .contrasenas import ResultadoVerificacion, generar_hash, verificar_contrasena
 from .db import actualizar, confirmar, consultar, ejecutar, revertir
-from .seguridad import login_requerido, perfil_publico, usuario_actual
+from .seguridad import login_requerido, perfil_publico, revocar_sesion, usuario_actual
 from .validacion_cuentas import correo_valido
 
 bp = Blueprint("auth", __name__, url_prefix="/api/auth")
+
+MIN_PASSWORD = 10
+LIMITE_REGISTROS = 10
+VENTANA_REGISTROS = 60
+# Se verifica cuando el correo no existe, para que ambos rechazos cuesten lo mismo.
+_HASH_FICTICIO = generar_hash(token_urlsafe(32))
 
 def _datos() -> dict:
     datos = request.get_json(silent=True)
@@ -24,6 +32,17 @@ def _datos() -> dict:
 def evitar_cache(respuesta):
     respuesta.headers["Cache-Control"] = "no-store"
     return respuesta
+
+
+def _limitar(contador, limite, segundos, mensaje):
+    """Cada contador se lleva por separado para la misma dirección IP."""
+    config = current_app.config
+    ip = limite_login.ip_cliente(
+        request.remote_addr, request.headers.get("X-Real-IP"), config["LOGIN_TRUSTED_PROXY"]
+    )
+    espera = limite_login.registrar_intento(config["LOGIN_LIMIT_DB"], contador + ip, limite, segundos)
+    if espera:
+        raise TooManyRequests(description=mensaje, retry_after=espera)
 
 
 @bp.post("/registro")
@@ -45,14 +64,17 @@ def registro():
         abort(400, description="El nombre debe tener entre 1 y 120 caracteres.")
     if not correo_valido(email):
         abort(400, description="El correo no tiene un formato válido.")
-    if not 6 <= len(password) <= 256:
-        abort(400, description="La contraseña debe tener entre 6 y 256 caracteres.")
+    if not MIN_PASSWORD <= len(password) <= 256:
+        abort(400, description=f"La contraseña debe tener entre {MIN_PASSWORD} y 256 caracteres.")
     try:
         nombre.encode("utf-8")
         password.encode("utf-8")
     except UnicodeEncodeError:
         abort(400, description="El nombre y la contraseña deben ser texto Unicode válido.")
 
+    # Cuenta solo las solicitudes bien formadas, que son las que pueden crear cuentas.
+    _limitar("registro:", LIMITE_REGISTROS, VENTANA_REGISTROS,
+             "Demasiados registros desde esta dirección. Intenta más tarde.")
     if consultar("SELECT id FROM cuentas WHERE email = %s", (email,), uno=True):
         return jsonify(error="El correo ya está registrado."), 409
 
@@ -105,17 +127,8 @@ def _migrar_hash(cuenta: dict, password: str) -> bool:
 @bp.post("/ingresar")
 def ingresar():
     config = current_app.config
-    ip = limite_login.ip_cliente(
-        request.remote_addr, request.headers.get("X-Real-IP"), config["LOGIN_TRUSTED_PROXY"]
-    )
-    espera = limite_login.registrar_intento(
-        config["LOGIN_LIMIT_DB"], ip, config["LOGIN_ATTEMPT_LIMIT"], config["LOGIN_ATTEMPT_WINDOW"]
-    )
-    if espera:
-        raise TooManyRequests(
-            description="Demasiados intentos de inicio de sesión. Intenta más tarde.",
-            retry_after=espera,
-        )
+    _limitar("", config["LOGIN_ATTEMPT_LIMIT"], config["LOGIN_ATTEMPT_WINDOW"],
+             "Demasiados intentos de inicio de sesión. Intenta más tarde.")
 
     datos = _datos()
     email = str(datos.get("email", "")).strip().lower()
@@ -127,6 +140,7 @@ def ingresar():
         uno=True,
     )
     if not cuenta:
+        verificar_contrasena(password, _HASH_FICTICIO)
         return jsonify(error="Correo o contraseña incorrectos."), 401
     resultado = verificar_contrasena(password, cuenta["password_hash"])
     if resultado is ResultadoVerificacion.INVALIDA:
@@ -154,11 +168,13 @@ def ingresar():
     session.clear()
     session.permanent = True
     session["id_cuenta"] = cuenta["id"]
+    session["id_sesion"] = token_urlsafe(16)
     return jsonify(usuario=perfil_publico(cuenta))
 
 
 @bp.post("/salir")
 def salir():
+    revocar_sesion()
     session.clear()
     return jsonify(mensaje="Sesión cerrada.")
 

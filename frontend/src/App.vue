@@ -42,13 +42,19 @@ async function salir() {
     <div class="container">
       <RouterLink class="navbar-brand" to="/">{{ nombreCaso }}</RouterLink>
       <ul class="navbar-nav me-auto">
-        <li class="nav-item">
+        <li v-if="sesion.usuario" class="nav-item">
           <RouterLink class="nav-link" to="/directorio">Directorio</RouterLink>
         </li>
         <li class="nav-item"><RouterLink class="nav-link" to="/catalogo">Catálogo</RouterLink></li>
         <li v-if="sesion.usuario?.rol === 'desarrollador'" class="nav-item"><RouterLink class="nav-link" to="/mis-agentes">Mis agentes</RouterLink></li>
         <li v-if="rolesConsumidores.includes(sesion.usuario?.rol)" class="nav-item">
           <RouterLink class="nav-link" :to="{ name: 'mis-ejecuciones' }">Mis ejecuciones</RouterLink>
+        </li>
+        <li v-if="rolesConsumidores.includes(sesion.usuario?.rol)" class="nav-item">
+          <RouterLink class="nav-link" :to="{ name: 'programaciones' }">Programaciones</RouterLink>
+        </li>
+        <li v-if="rolesConsumidores.includes(sesion.usuario?.rol)" class="nav-item">
+          <RouterLink class="nav-link" :to="{ name: 'transferencias' }">Transferencias</RouterLink>
         </li>
         <li v-if="sesion.usuario?.rol === 'admin'" class="nav-item"><RouterLink class="nav-link" to="/revision-agentes">Revisión de agentes</RouterLink></li>
         <li class="nav-item" v-if="sesion.usuario">

@@ -28,12 +28,16 @@ def config_publica():
 
 # ----------------------------------------------------------------- Directorio
 @bp.get("/directorio")
+@login_requerido
 def directorio():
     """Busca cuentas activas por nombre. Ejemplo para el directorio o catálogo del caso."""
-    termino = request.args.get("q", "")
+    termino = request.args.get("q", "")[:120]
+    # Los comodines de LIKE se buscan como texto.
+    for comodin in ("\\", "%", "_"):
+        termino = termino.replace(comodin, "\\" + comodin)
     resultados = consultar(
         "SELECT id, nombre, rol FROM cuentas "
-        "WHERE estado = 'activo' AND nombre LIKE %s ORDER BY nombre",
+        "WHERE estado = 'activo' AND nombre LIKE %s ORDER BY nombre LIMIT 50",
         (f"%{termino}%",),
     )
     return jsonify(resultados=resultados)
@@ -91,23 +95,16 @@ def actualizar_cuenta(id_cuenta):
 @bp.get("/ejemplo/api-externa")
 @login_requerido
 def ejemplo_api_externa():
-    """Consulta la API externa del caso. Opcionalmente recibe la URL a consultar."""
+    """Consulta la API externa configurada. El cliente no elige la dirección."""
     caso = current_app.config["CASO"]["clave"]
-    direccion = request.args.get("url")
     try:
-        if direccion:
-            respuesta = api_externa.get(direccion)
-            return jsonify(estado=respuesta.status_code, contenido=respuesta.text)
         if caso == "healthsync":
             respuesta = api_externa.get(
                 api_externa.url("dataPoints"),
                 params={"schema": "heart-rate", "usuario": usuario_actual()["id"], "dias": 1},
             )
             return jsonify(fuente="Open mHealth (simulada)", muestras=respuesta.json()[:5])
-        respuesta = api_externa.post(
-            api_externa.url("chat/completions"),
-            {"model": "simulado/eco-1", "messages": [{"role": "user", "content": "Hola desde la plantilla"}]},
-        )
-        return jsonify(fuente="OpenRouter (simulada)", respuesta=respuesta.json()["choices"][0]["message"]["content"])
+        respuesta = api_externa.get(api_externa.url("models"))
+        return jsonify(estado=respuesta.status_code, contenido=respuesta.text)
     except api_externa.ErrorApiExterna as error:
         return jsonify(error=f"La API externa no respondió: {error}"), 502

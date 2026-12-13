@@ -44,10 +44,7 @@ async function probarApiExterna() {
   error.value = "";
   resultado.value = null;
   try {
-    const ruta = caso === "marketplace"
-      ? `/ejemplo/api-externa?url=${encodeURIComponent(urlApiExterna + "/models")}`
-      : "/ejemplo/api-externa";
-    resultado.value = await api(ruta);
+    resultado.value = await api("/ejemplo/api-externa");
   } catch (e) {
     error.value = e.message;
   }

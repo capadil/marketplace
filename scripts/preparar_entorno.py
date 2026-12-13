@@ -19,6 +19,10 @@ def main() -> int:
         "CASO": args.caso,
         "SECRET_KEY": secrets.token_urlsafe(32),
         "WORKER_TOKEN": secrets.token_urlsafe(32),
+        "MYSQL_ROOT_PASSWORD": secrets.token_urlsafe(24),
+        "DB_APP_PASSWORD": secrets.token_urlsafe(24),
+        "ADMIN_PASSWORD": secrets.token_urlsafe(12),
+        "SEED_PASSWORD": secrets.token_urlsafe(12),
         "MARKETPLACE_VERIFICATION_KEY": (
             base64.urlsafe_b64encode(secrets.token_bytes(32)).decode("ascii")
             if args.caso == "marketplace"

@@ -1,8 +1,9 @@
 """Utilidades de autenticación y autorización."""
 from functools import wraps
 
-from flask import abort, g, session
+from flask import abort, current_app, g, session
 
+from . import limite_login
 from .db import consultar
 
 
@@ -18,12 +19,27 @@ def consultar_cuenta_activa(id_cuenta):
     )
 
 
+def _sesion_revocada():
+    identificador = session.get("id_sesion")
+    return bool(identificador) and limite_login.esta_revocada(
+        current_app.config["LOGIN_LIMIT_DB"], identificador
+    )
+
+
+def revocar_sesion():
+    """Anota la sesión actual para que una copia de la cookie deje de servir."""
+    identificador = session.get("id_sesion")
+    if identificador:
+        duracion = current_app.config["PERMANENT_SESSION_LIFETIME"].total_seconds()
+        limite_login.revocar(current_app.config["LOGIN_LIMIT_DB"], identificador, duracion)
+
+
 def usuario_actual():
     if "usuario_actual" not in g:
         id_cuenta = session.get("id_cuenta")
         g.usuario_actual = (
             consultar_cuenta_activa(id_cuenta)
-            if type(id_cuenta) is int and id_cuenta > 0
+            if type(id_cuenta) is int and id_cuenta > 0 and not _sesion_revocada()
             else None
         )
     return g.usuario_actual

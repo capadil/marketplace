@@ -31,7 +31,7 @@ def parametros_db() -> dict:
         "host": os.environ.get("DB_HOST", "db"),
         "port": int(os.environ.get("DB_PORT", "3306")),
         "user": os.environ.get("DB_USER", "root"),
-        "password": os.environ.get("MYSQL_ROOT_PASSWORD", "root"),
+        "password": os.environ.get("DB_PASSWORD") or os.environ.get("MYSQL_ROOT_PASSWORD", "root"),
         "database": os.environ.get("MYSQL_DATABASE", "app"),
         "connection_timeout": 5,
     }

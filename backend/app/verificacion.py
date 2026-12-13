@@ -10,6 +10,7 @@ from .db import actualizar, confirmar, consultar, ejecutar, revertir
 from .validacion_cuentas import correo_valido
 
 _CODIGO_REFERIDO = re.compile(r"[A-Za-z0-9_-]{22}")
+MAX_ABONOS_REFERIDO = 10
 
 
 def habilitada():
@@ -70,6 +71,33 @@ def resumen_referidos(cuenta_id):
     return {"codigo": codigo, "centavos_usd": int(saldo["total"])}
 
 
+def _abonar_referido(cuenta_id):
+    """Abona al referidor mientras no supere el tope."""
+    vinculo = consultar(
+        "SELECT referidor_id FROM vinculaciones_referido WHERE cuenta_id = %s FOR UPDATE",
+        (cuenta_id,), uno=True,
+    )
+    if vinculo is None:
+        return
+    # El código del referidor serializa las aprobaciones que compiten por el último cupo.
+    consultar(
+        "SELECT cuenta_id FROM codigos_referido WHERE cuenta_id = %s FOR UPDATE",
+        (vinculo["referidor_id"],), uno=True,
+    )
+    abonos = consultar(
+        """SELECT a.cuenta_id FROM abonos_referido a
+           JOIN vinculaciones_referido r ON r.cuenta_id = a.cuenta_id
+           WHERE r.referidor_id = %s FOR UPDATE""",
+        (vinculo["referidor_id"],),
+    )
+    if len(abonos) < MAX_ABONOS_REFERIDO:
+        ejecutar(
+            """INSERT INTO abonos_referido (cuenta_id, centavos_usd, creado_en)
+               VALUES (%s, 500, UTC_TIMESTAMP(6))""",
+            (cuenta_id,),
+        )
+
+
 def aprobar(cuenta_id, *, administrador_id=None):
     """Activa una solicitud y persiste sus efectos como una sola unidad."""
     exigir_habilitada()
@@ -111,11 +139,7 @@ def aprobar(cuenta_id, *, administrador_id=None):
                VALUES (%s, %s, UTC_TIMESTAMP(6))""",
             (cuenta_id, current_app.config["VERIFICACION_CIFRADOR"].encrypt(secreto)),
         )
-        ejecutar(
-            """INSERT INTO abonos_referido (cuenta_id, centavos_usd, creado_en)
-               SELECT cuenta_id, 500, UTC_TIMESTAMP(6) FROM vinculaciones_referido WHERE cuenta_id = %s""",
-            (cuenta_id,),
-        )
+        _abonar_referido(cuenta_id)
         asegurar_codigo(cuenta_id)
         confirmar()
     except Exception:

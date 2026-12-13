@@ -10,8 +10,7 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
-    ports:
-      - "3306:3306"
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
     volumes:
       - db-datos:/var/lib/mysql
       # Los .sql de esta carpeta se ejecutan SOLO al crear el volumen por primera vez.
@@ -28,7 +27,8 @@ services:
     # Servidor de correo de pruebas: captura todos los correos que envía la aplicación.
     image: axllent/mailpit:v1.31.1
     ports:
-      - "8025:8025"
+      # Solo desde este equipo: los correos capturados contienen API keys.
+      - "127.0.0.1:8025:8025"
     restart: unless-stopped
 
   mock-api:
@@ -45,6 +45,10 @@ services:
     env_file: .env
     environment:
       DB_HOST: db
+      DB_USER: aplicacion
+      DB_PASSWORD: ${DB_APP_PASSWORD}
+      # La aplicación no recibe la contraseña de root.
+      MYSQL_ROOT_PASSWORD: ""
     depends_on:
       db:
         condition: service_healthy
@@ -57,6 +61,10 @@ services:
     env_file: .env
     environment:
       DB_HOST: db
+      DB_USER: aplicacion
+      DB_PASSWORD: ${DB_APP_PASSWORD}
+      # La aplicación no recibe la contraseña de root.
+      MYSQL_ROOT_PASSWORD: ""
       SMTP_HOST: mailpit
       LOGIN_TRUSTED_PROXY: web
     depends_on:
@@ -82,7 +90,21 @@ services:
     environment:
       BACKEND_URL: http://backend:8000
       WORKER_TOKEN: ${WORKER_TOKEN}
+      WORKER_MODE: aprobaciones
       WORKER_INTERVAL_SECONDS: ${WORKER_INTERVAL_SECONDS:-60}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dispatcher:
+    # Despacha programaciones de Marketplace cada segundo; no ejecuta aprobaciones.
+    build: ./worker
+    environment:
+      BACKEND_URL: http://backend:8000
+      WORKER_TOKEN: ${WORKER_TOKEN}
+      WORKER_MODE: despacho
+      WORKER_INTERVAL_SECONDS: 1
     depends_on:
       backend:
         condition: service_healthy
